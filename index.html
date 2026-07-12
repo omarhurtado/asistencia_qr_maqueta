@@ -320,7 +320,7 @@
     document.getElementById('qrcode').innerHTML = "";
     new QRCode(document.getElementById('qrcode'), {
       text: "ASISTENCIA:" + currentToken,
-      width: 200, height: 200,
+      width: 230, height: 230,
       colorDark: "#1C2B22", colorLight: "#ffffff"
     });
     document.getElementById('token-actual').textContent = currentToken;
@@ -382,8 +382,8 @@
     sel.innerHTML = '<option value="">Selecciona tu nombre</option>' +
       Object.keys(datos).map(nombre => {
         const info = datos[nombre];
-        const extra = tipo === 'docente' ? info.codigo : `${info.codigo} — ${info.salon}`;
-        return `<option value="${nombre}">${nombre} — ${extra}</option>`;
+        const extra = tipo === 'docente' ? info.codigo : ${info.codigo} — ${info.salon};
+        return <option value="${nombre}">${nombre} — ${extra}</option>;
       }).join('');
   }
 
@@ -418,10 +418,16 @@
     btn.disabled = true;
     btn.textContent = "Solicitando permiso de cámara…";
 
+    const qrboxFunction = (viewfinderWidth, viewfinderHeight) => {
+      const minEdge = Math.min(viewfinderWidth, viewfinderHeight);
+      const size = Math.floor(minEdge * 0.75);
+      return { width: size, height: size };
+    };
+
     html5QrCode = new Html5Qrcode("reader");
     html5QrCode.start(
       { facingMode: "environment" },
-      { fps: 10, qrbox: 240 },
+      { fps: 10, qrbox: qrboxFunction, aspectRatio: 1.0 },
       onScanSuccess,
       () => {} // errores de frame sin QR, se ignoran
     ).then(() => {
@@ -460,8 +466,8 @@
     asistencias.push({ nombre, tipo, codigo: info.codigo, salon: tipo === 'alumno' ? info.salon : '—', hora });
 
     const mensaje = tipo === 'docente'
-      ? `✓ Docente ${nombre} se registró a las ${hora}`
-      : `✓ Alumno ${nombre} del salón ${info.salon} se registró a las ${hora}`;
+      ? ✓ Docente ${nombre} se registró a las ${hora}
+      : ✓ Alumno ${nombre} del salón ${info.salon} se registró a las ${hora};
     okToast.textContent = mensaje;
     okToast.style.display = 'flex';
     updateStats();
