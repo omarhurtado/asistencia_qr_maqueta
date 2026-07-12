@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Asistencia QR — Colegio Zárate</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
+
+  :root{
+    --bg: #FBF7EF;
+    --ink: #1C2B22;
+    --pine: #2F6F62;
+    --gold: #C9962C;
+    --terracotta: #B23A2E;
+    --line: #E4DCC8;
+    --card: #FFFFFF;
+  }
+  *{ box-sizing: border-box; }
+  body{
+    margin:0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'IBM Plex Sans', sans-serif;
+    min-height:100vh;
+  }
+  .topbar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding: 18px 28px;
+    border-bottom: 1px solid var(--line);
+    background: var(--bg);
+    position: sticky; top:0; z-index: 20;
+  }
+  .brand{ display:flex; align-items:center; gap:12px; }
+  .brand .mark{
+    width:34px; height:34px; border-radius:8px;
+    background: var(--pine);
+    display:flex; align-items:center; justify-content:center;
+    color:#fff; font-family:'Fraunces', serif; font-weight:700; font-size:16px;
+  }
+  .brand .name{ font-family:'Fraunces', serif; font-weight:600; font-size:18px; }
+  .brand .sub{ font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:#6b7a70; }
+
+  .tabs{ display:flex; gap:6px; background:#F0EBDD; padding:4px; border-radius:10px; }
+  .tab{
+    padding:8px 16px; border-radius:8px; font-size:13.5px; font-weight:500;
+    cursor:pointer; color:#5a6a5f; border:none; background:transparent;
+    font-family:'IBM Plex Sans', sans-serif;
+  }
+  .tab.active{ background:var(--pine); color:#fff; }
+
+  .badge{
+    display:flex; align-items:center; gap:6px;
+    font-size:12px; color: var(--terracotta); font-weight:500;
+  }
+  .dot{ width:8px; height:8px; border-radius:50%; background:var(--terracotta); animation: pulse 1.6s infinite; }
+  @keyframes pulse{ 0%,100%{opacity:1;} 50%{opacity:.35;} }
+
+  .view{ display:none; padding: 40px 28px 80px; max-width: 1100px; margin:0 auto; }
+  .view.active{ display:block; }
+
+  /* ---- KIOSK VIEW ---- */
+  .kiosk-header{ text-align:center; margin-bottom: 34px; }
+  .kiosk-header .eyebrow{
+    font-family:'IBM Plex Mono', monospace; font-size:12px; letter-spacing:.14em;
+    text-transform:uppercase; color: var(--gold); margin-bottom:8px;
+  }
+  .kiosk-header h1{
+    font-family:'Fraunces', serif; font-weight:700; font-size: clamp(28px,4vw,44px);
+    margin:0 0 10px; color: var(--ink);
+  }
+  .kiosk-header p{ color:#5a6a5f; font-size:15px; margin:0; }
+
+  .kiosk-card{
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 40px;
+    display:flex; gap: 48px; align-items:center; justify-content:center;
+    flex-wrap: wrap;
+  }
+  .qr-wrap{
+    position:relative; width: 260px; height:260px;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .qr-ring{
+    position:absolute; inset:0; border-radius: 20px;
+    border: 4px solid var(--line);
+  }
+  .qr-ring svg{ position:absolute; inset:-4px; transform: rotate(-90deg); }
+  .qr-ring circle{ fill:none; stroke: var(--pine); stroke-width:4; stroke-linecap:round; }
+  #qrcode{ padding:16px; background:#fff; border-radius:12px; }
+  #qrcode img{ display:block; }
+
+  .kiosk-info{ min-width: 260px; }
+  .session-label{
+    font-family:'IBM Plex Mono', monospace; font-size:13px; color:#5a6a5f; margin-bottom:4px;
+  }
+  .session-title{ font-family:'Fraunces', serif; font-size:24px; font-weight:600; margin:0 0 18px; }
+  .stat-row{ display:flex; gap:28px; margin-bottom: 22px; }
+  .stat .num{ font-family:'Fraunces', serif; font-size:32px; font-weight:700; color: var(--pine); }
+  .stat .label{ font-size:12px; color:#6b7a70; text-transform:uppercase; letter-spacing:.06em; }
+  .token-box{
+    font-family:'IBM Plex Mono', monospace; font-size:12px; color:#6b7a70;
+    background:#F5F1E4; border:1px solid var(--line); border-radius:8px;
+    padding:10px 14px; word-break: break-all;
+  }
+  .token-box b{ color: var(--ink); }
+
+  /* ---- SCAN VIEW ---- */
+  .scan-card{
+    background: var(--card); border:1px solid var(--line); border-radius:20px;
+    padding: 36px; max-width: 480px; margin: 0 auto;
+  }
+  .scan-card h2{ font-family:'Fraunces', serif; margin:0 0 6px; font-size:22px; }
+  .scan-card .hint{ color:#6b7a70; font-size:13.5px; margin-bottom:22px; }
+  #reader-wrap{ margin-bottom: 20px; }
+  #reader{
+    width: 100%; border-radius: 16px; overflow:hidden;
+    background: var(--ink); min-height: 0;
+  }
+  #reader img{ display:none !important; } /* oculta el ícono de flash por defecto de la lib */
+  #scan-result select, #scan-result button{ margin-top: 0; }
+  #scan-result{ margin-top: 4px; }
+
+  select, input[type=text]{
+    width:100%; padding:12px 14px; border-radius:10px; border:1px solid var(--line);
+    font-family:'IBM Plex Sans', sans-serif; font-size:14px; margin-bottom:14px; background:#fff;
+    color: var(--ink);
+  }
+  .btn{
+    width:100%; padding:13px; border-radius:10px; border:none;
+    background: var(--pine); color:#fff; font-weight:600; font-size:14.5px;
+    cursor:pointer; font-family:'IBM Plex Sans', sans-serif;
+    transition: transform .1s ease;
+  }
+  .btn:active{ transform: scale(0.98); }
+  .btn:disabled{ background:#B8C2BB; cursor:not-allowed; }
+
+  .toast{
+    margin-top:16px; padding:12px 14px; border-radius:10px; font-size:13.5px;
+    display:none; align-items:center; gap:8px;
+  }
+  .toast.ok{ background:#E7F1EA; color: var(--pine); display:flex; }
+  .toast.err{ background:#F6E4E1; color: var(--terracotta); display:flex; }
+
+  /* ---- PANEL VIEW ---- */
+  .panel-header{ display:flex; justify-content:space-between; align-items:flex-end; margin-bottom: 20px; flex-wrap:wrap; gap:14px; }
+  .panel-header h2{ font-family:'Fraunces', serif; font-size:26px; margin:0; }
+  .panel-header .meta{ font-size:13px; color:#6b7a70; }
+
+  .summary-cards{ display:flex; gap:14px; margin-bottom: 24px; flex-wrap:wrap; }
+  .scard{
+    background:var(--card); border:1px solid var(--line); border-radius:14px;
+    padding:16px 20px; min-width:130px;
+  }
+  .scard .n{ font-family:'Fraunces', serif; font-size:26px; font-weight:700; color: var(--pine); }
+  .scard .l{ font-size:11.5px; color:#6b7a70; text-transform:uppercase; letter-spacing:.05em; }
+
+  table{ width:100%; border-collapse: collapse; background:var(--card); border-radius:14px; overflow:hidden; border:1px solid var(--line); }
+  thead{ background:#F0EBDD; }
+  th{ text-align:left; font-size:11.5px; text-transform:uppercase; letter-spacing:.05em; color:#5a6a5f; padding:12px 16px; font-weight:600; }
+  td{ padding:13px 16px; font-size:14px; border-top:1px solid var(--line); }
+  tr.new-row{ animation: highlight 1.6s ease; }
+  @keyframes highlight{ 0%{ background: #E7F1EA; } 100%{ background: transparent; } }
+  .status-pill{
+    font-size:11.5px; padding:3px 10px; border-radius:999px; background:#E7F1EA; color:var(--pine); font-weight:500;
+  }
+  .empty-state{ text-align:center; padding: 40px 20px; color:#8a978d; font-size:13.5px; }
+
+  footer{
+    text-align:center; padding: 20px; font-size:12px; color:#93a196;
+    border-top:1px solid var(--line);
+  }
+
+  @media (max-width:640px){
+    .kiosk-card{ padding:26px; gap:26px; }
+    .qr-wrap{ width:200px; height:200px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <div class="mark">Z</div>
+    <div>
+      <div class="name">Colegio Zárate</div>
+      <div class="sub">Asistencia QR · Maqueta</div>
+    </div>
+  </div>
+  <div class="tabs">
+    <button class="tab active" data-view="kiosk">Proyectar</button>
+    <button class="tab" data-view="scan">Escanear</button>
+    <button class="tab" data-view="panel">Panel</button>
+  </div>
+  <div class="badge"><span class="dot"></span> Sesión activa</div>
+</div>
+
+<!-- KIOSK VIEW -->
+<section class="view active" id="view-kiosk">
+  <div class="kiosk-header">
+    <div class="eyebrow">Sección 5° A · Tutoría</div>
+    <h1>Escanea para registrar tu asistencia</h1>
+    <p>El código se renueva automáticamente. Una captura antigua ya no funciona.</p>
+  </div>
+  <div class="kiosk-card">
+    <div class="qr-wrap">
+      <div class="qr-ring">
+        <svg width="260" height="260" viewBox="0 0 260 260">
+          <circle cx="130" cy="130" r="124" stroke-dasharray="779" id="ring-progress"></circle>
+        </svg>
+      </div>
+      <div id="qrcode"></div>
+    </div>
+    <div class="kiosk-info">
+      <div class="session-label" id="fecha-hoy">—</div>
+      <div class="session-title">Sesión N.° <span id="sesion-num">1</span></div>
+      <div class="stat-row">
+        <div class="stat">
+          <div class="num" id="stat-registrados">0</div>
+          <div class="label">Registrados</div>
+        </div>
+        <div class="stat">
+          <div class="num" id="stat-restante">30</div>
+          <div class="label">Total sección</div>
+        </div>
+        <div class="stat">
+          <div class="num" id="stat-segundos">30</div>
+          <div class="label">Segundos p/ renovar</div>
+        </div>
+      </div>
+      <div class="token-box">Token activo: <b id="token-actual">—</b></div>
+    </div>
+  </div>
+</section>
+
+<!-- SCAN VIEW -->
+<section class="view" id="view-scan">
+  <div class="scan-card">
+    <h2>Escanear código QR</h2>
+    <div class="hint">Apunta la cámara al QR proyectado en la pantalla "Proyectar". Necesita HTTPS para funcionar (no abre la cámara en un archivo local).</div>
+
+    <div id="reader-wrap">
+      <div id="reader"></div>
+      <button class="btn" id="btn-camara">Activar cámara</button>
+    </div>
+
+    <div id="scan-result" style="display:none;">
+      <div class="toast ok" style="display:flex; margin-bottom:16px;">✓ QR leído correctamente. Confirma quién eres:</div>
+      <select id="select-tipo">
+        <option value="alumno">Soy alumno</option>
+        <option value="docente">Soy docente</option>
+      </select>
+      <select id="select-estudiante">
+        <option value="">Selecciona tu nombre</option>
+      </select>
+      <button class="btn" id="btn-escanear">Confirmar asistencia</button>
+    </div>
+
+    <div class="toast ok" id="toast-ok"></div>
+    <div class="toast err" id="toast-err"></div>
+  </div>
+</section>
+
+<!-- PANEL VIEW -->
+<section class="view" id="view-panel">
+  <div class="panel-header">
+    <div>
+      <h2>Panel de asistencia en vivo</h2>
+      <div class="meta">Sección 5° A · <span id="panel-fecha">—</span></div>
+    </div>
+  </div>
+  <div class="summary-cards">
+    <div class="scard"><div class="n" id="card-total">0</div><div class="l">Asistieron</div></div>
+    <div class="scard"><div class="n" id="card-pendientes">30</div><div class="l">Pendientes</div></div>
+    <div class="scard"><div class="n" id="card-porcentaje">0%</div><div class="l">Avance</div></div>
+  </div>
+  <table>
+    <thead>
+      <tr><th>Nombre</th><th>Tipo</th><th>Código</th><th>Salón</th><th>Hora de registro</th><th>Estado</th></tr>
+    </thead>
+    <tbody id="tabla-asistencia">
+      <tr><td colspan="6" class="empty-state">Aún no hay registros. Simula un escaneo en la pestaña "Escanear".</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<footer>Maqueta funcional — Taller de Investigación 2 · No usa base de datos real, los datos se reinician al recargar la página.</footer>
+
+<script>
+  const TOKEN_SECONDS = 30;
+  const alumnos = {
+    "Juan Pérez": { codigo:"E001", salon:"5° A" },
+    "María López": { codigo:"E002", salon:"5° A" },
+    "Carlos Ramos": { codigo:"E003", salon:"5° B" },
+    "Ana Quispe": { codigo:"E004", salon:"5° B" },
+    "Luis Huamán": { codigo:"E005", salon:"4° A" }
+  };
+  const docentes = {
+    "Prof. Rosa Injante": { codigo:"D001" },
+    "Prof. Jorge Salazar": { codigo:"D002" },
+    "Prof. Elena Vargas": { codigo:"D003" }
+  };
+  let asistencias = []; // {nombre, tipo, codigo, salon, hora}
+  let secondsLeft = TOKEN_SECONDS;
+  let currentToken = "";
+  const ringCircumference = 2 * Math.PI * 124;
+
+  function genToken(){
+    return Math.random().toString(36).substring(2,8).toUpperCase() + "-" + Date.now().toString().slice(-5);
+  }
+
+  function renderQR(){
+    currentToken = genToken();
+    document.getElementById('qrcode').innerHTML = "";
+    new QRCode(document.getElementById('qrcode'), {
+      text: "ASISTENCIA:" + currentToken,
+      width: 200, height: 200,
+      colorDark: "#1C2B22", colorLight: "#ffffff"
+    });
+    document.getElementById('token-actual').textContent = currentToken;
+  }
+
+  function tickRing(){
+    const pct = secondsLeft / TOKEN_SECONDS;
+    const offset = ringCircumference * (1 - pct);
+    const ring = document.getElementById('ring-progress');
+    ring.style.strokeDasharray = ringCircumference;
+    ring.style.strokeDashoffset = offset;
+  }
+
+  function timerLoop(){
+    secondsLeft--;
+    document.getElementById('stat-segundos').textContent = secondsLeft;
+    tickRing();
+    if(secondsLeft <= 0){
+      secondsLeft = TOKEN_SECONDS;
+      renderQR();
+    }
+  }
+
+  function fechaBonita(){
+    const d = new Date();
+    return d.toLocaleDateString('es-PE', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+  }
+
+  function updateStats(){
+    const totalPersonas = Object.keys(alumnos).length + Object.keys(docentes).length;
+    document.getElementById('stat-registrados').textContent = asistencias.length;
+    document.getElementById('card-total').textContent = asistencias.length;
+    document.getElementById('card-pendientes').textContent = Math.max(0, totalPersonas - asistencias.length);
+    document.getElementById('card-porcentaje').textContent = Math.round((asistencias.length/totalPersonas)*100) + "%";
+  }
+
+  function renderTabla(){
+    const tbody = document.getElementById('tabla-asistencia');
+    if(asistencias.length === 0){
+      tbody.innerHTML = '<tr><td colspan="6" class="empty-state">Aún no hay registros. Simula un escaneo en la pestaña "Escanear".</td></tr>';
+      return;
+    }
+    tbody.innerHTML = asistencias.slice().reverse().map((a,i) => `
+      <tr class="${i===0 ? 'new-row' : ''}">
+        <td>${a.nombre}</td>
+        <td>${a.tipo === 'docente' ? 'Docente' : 'Alumno'}</td>
+        <td>${a.codigo}</td>
+        <td>${a.salon}</td>
+        <td>${a.hora}</td>
+        <td><span class="status-pill">Presente</span></td>
+      </tr>
+    `).join('');
+  }
+
+  function poblarSelect(){
+    const tipo = document.getElementById('select-tipo').value;
+    const sel = document.getElementById('select-estudiante');
+    const datos = tipo === 'docente' ? docentes : alumnos;
+    sel.innerHTML = '<option value="">Selecciona tu nombre</option>' +
+      Object.keys(datos).map(nombre => {
+        const info = datos[nombre];
+        const extra = tipo === 'docente' ? info.codigo : `${info.codigo} — ${info.salon}`;
+        return `<option value="${nombre}">${nombre} — ${extra}</option>`;
+      }).join('');
+  }
+
+  // ---- Escaneo real con cámara ----
+  let html5QrCode = null;
+  let scanActivo = false;
+
+  function mostrarErrorScan(msg){
+    const errToast = document.getElementById('toast-err');
+    document.getElementById('toast-ok').style.display = 'none';
+    errToast.textContent = msg;
+    errToast.style.display = 'flex';
+  }
+
+  function onScanSuccess(decodedText){
+    if(!decodedText.startsWith("ASISTENCIA:")) return; // ignora QR que no son de esta app
+    if(!scanActivo) return;
+    scanActivo = false;
+
+    html5QrCode.stop().then(() => {
+      document.getElementById('reader-wrap').style.display = 'none';
+      document.getElementById('scan-result').style.display = 'block';
+      document.getElementById('toast-err').style.display = 'none';
+      const okToast = document.getElementById('toast-ok');
+      okToast.textContent = "✓ QR leído correctamente. Confirma quién eres:";
+      okToast.style.display = 'flex';
+    }).catch(() => {});
+  }
+
+  document.getElementById('btn-camara').addEventListener('click', () => {
+    const btn = document.getElementById('btn-camara');
+    btn.disabled = true;
+    btn.textContent = "Solicitando permiso de cámara…";
+
+    html5QrCode = new Html5Qrcode("reader");
+    html5QrCode.start(
+      { facingMode: "environment" },
+      { fps: 10, qrbox: 240 },
+      onScanSuccess,
+      () => {} // errores de frame sin QR, se ignoran
+    ).then(() => {
+      scanActivo = true;
+      btn.style.display = 'none';
+    }).catch(err => {
+      btn.disabled = false;
+      btn.textContent = "Activar cámara";
+      mostrarErrorScan("✕ No se pudo acceder a la cámara. Verifica que estés en HTTPS y hayas dado permiso.");
+    });
+  });
+
+  document.getElementById('btn-escanear').addEventListener('click', () => {
+    const tipo = document.getElementById('select-tipo').value;
+    const sel = document.getElementById('select-estudiante');
+    const nombre = sel.value;
+    const okToast = document.getElementById('toast-ok');
+    const errToast = document.getElementById('toast-err');
+    okToast.style.display = 'none';
+    errToast.style.display = 'none';
+
+    if(!nombre){
+      errToast.textContent = "✕ Selecciona tu nombre primero";
+      errToast.style.display = 'flex';
+      return;
+    }
+    if(asistencias.find(a => a.nombre === nombre)){
+      errToast.textContent = "✕ Ya registraste tu asistencia en esta sesión";
+      errToast.style.display = 'flex';
+      return;
+    }
+    const datos = tipo === 'docente' ? docentes : alumnos;
+    const info = datos[nombre];
+    const hora = new Date().toLocaleTimeString('es-PE', { hour:'2-digit', minute:'2-digit', second:'2-digit' });
+
+    asistencias.push({ nombre, tipo, codigo: info.codigo, salon: tipo === 'alumno' ? info.salon : '—', hora });
+
+    const mensaje = tipo === 'docente'
+      ? `✓ Docente ${nombre} se registró a las ${hora}`
+      : `✓ Alumno ${nombre} del salón ${info.salon} se registró a las ${hora}`;
+    okToast.textContent = mensaje;
+    okToast.style.display = 'flex';
+    updateStats();
+    renderTabla();
+
+    // Reinicia la vista de escaneo para el siguiente estudiante
+    setTimeout(() => {
+      document.getElementById('scan-result').style.display = 'none';
+      document.getElementById('reader-wrap').style.display = 'block';
+      const btn = document.getElementById('btn-camara');
+      btn.style.display = 'block';
+      btn.disabled = false;
+      btn.textContent = "Activar cámara";
+      okToast.style.display = 'none';
+      sel.value = "";
+    }, 2500);
+  });
+
+  document.getElementById('select-tipo').addEventListener('change', poblarSelect);
+
+  // Tabs
+  document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      tab.classList.add('active');
+      document.getElementById('view-' + tab.dataset.view).classList.add('active');
+
+      if(tab.dataset.view !== 'scan' && html5QrCode && scanActivo){
+        scanActivo = false;
+        html5QrCode.stop().then(() => {
+          document.getElementById('reader-wrap').style.display = 'block';
+          const btn = document.getElementById('btn-camara');
+          btn.style.display = 'block'; btn.disabled = false; btn.textContent = "Activar cámara";
+        }).catch(() => {});
+      }
+    });
+  });
+
+  // Init
+  document.getElementById('fecha-hoy').textContent = fechaBonita();
+  document.getElementById('panel-fecha').textContent = fechaBonita();
+  poblarSelect();
+  renderQR();
+  tickRing();
+  updateStats();
+  setInterval(timerLoop, 1000);
+</script>
+
+</body>
+</html>
