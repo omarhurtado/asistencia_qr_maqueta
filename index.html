@@ -382,8 +382,8 @@
     sel.innerHTML = '<option value="">Selecciona tu nombre</option>' +
       Object.keys(datos).map(nombre => {
         const info = datos[nombre];
-        const extra = tipo === 'docente' ? info.codigo : ${info.codigo} — ${info.salon};
-        return <option value="${nombre}">${nombre} — ${extra}</option>;
+        const extra = tipo === 'docente' ? info.codigo : `${info.codigo} — ${info.salon}`;
+        return `<option value="${nombre}">${nombre} — ${extra}</option>`;
       }).join('');
   }
 
@@ -466,8 +466,8 @@
     asistencias.push({ nombre, tipo, codigo: info.codigo, salon: tipo === 'alumno' ? info.salon : '—', hora });
 
     const mensaje = tipo === 'docente'
-      ? ✓ Docente ${nombre} se registró a las ${hora}
-      : ✓ Alumno ${nombre} del salón ${info.salon} se registró a las ${hora};
+      ? `✓ Docente ${nombre} se registró a las ${hora}`
+      : `✓ Alumno ${nombre} del salón ${info.salon} se registró a las ${hora}`;
     okToast.textContent = mensaje;
     okToast.style.display = 'flex';
     updateStats();
